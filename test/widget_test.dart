@@ -1,30 +1,72 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test_task/main.dart';
+import 'package:test_task/features/carts/data/data_source/cart_local_data_source.dart';
+import 'package:test_task/features/carts/data/repositories/cart_repository_impl.dart';
+import 'package:test_task/features/products/domain/entities/product.dart';
+import 'package:test_task/features/products/domain/repositories/product_repository.dart';
+
+class MockProductRepository extends ProductRepository {
+  @override
+  Future<List<Product>> fetchProducts() async {
+    return [
+      Product(
+        id: '1',
+        name: 'Espresso',
+        description: 'Strong coffee shot',
+        price: 3.5,
+        category: 'Espresso',
+        imageUrl: '',   
+      ),
+      Product(
+        id: '2',
+        name: 'Cold Brew',
+        description: 'Smooth cold brew',
+        price: 3.5,
+        category: 'Cold Drinks',
+        imageUrl: '', 
+      ),
+    ];
+  }
+}
+
+class FakeNetworkImage extends StatelessWidget {
+  final double? width;
+  final double? height;
+  const FakeNetworkImage({this.width, this.height, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width ?? 100,
+      height: height ?? 100,
+      color: Colors.grey,
+    );
+  }
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Cafe App loads menu page and shows products', (WidgetTester tester) async {
+    final cartRepository = CartRepository(CartLocalDataSourceImpl());
+    final productRepository = MockProductRepository();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      MyApp(
+        productRepository: productRepository,
+        cartRepository: cartRepository,
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pump(); 
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Cafe Menu'), findsOneWidget);
+
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    expect(find.byType(ListView), findsWidgets);
+
+    expect(find.text('Espresso'), findsWidgets);
+    expect(find.text('Cold Brew'), findsWidgets);
   });
 }
